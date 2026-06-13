@@ -1,0 +1,73 @@
+// Prisma schema for Study Planner
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String          @id @default(cuid())
+  email     String          @unique
+  name      String
+  password  String
+  createdAt DateTime        @default(now())
+  subjects  Subject[]
+  tasks     Task[]
+  blocks    ScheduleBlock[]
+}
+
+model Subject {
+  id               String          @id @default(cuid())
+  name             String
+  color            String          @default("#6366f1")
+  weeklyTargetHrs  Float           @default(5)
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks            Task[]
+  blocks           ScheduleBlock[]
+  createdAt        DateTime        @default(now())
+}
+
+enum Priority {
+  low
+  medium
+  high
+}
+
+enum Status {
+  todo
+  in_progress
+  done
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  priority    Priority  @default(medium)
+  status      Status    @default(todo)
+  subjectId   String?
+  subject     Subject?  @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// A weekly recurring time block. dayOfWeek: 0=Sun ... 6=Sat.
+// startMin / endMin are minutes from midnight (e.g. 540 = 09:00).
+model ScheduleBlock {
+  id        String   @id @default(cuid())
+  dayOfWeek Int
+  startMin  Int
+  endMin    Int
+  subjectId String?
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
